@@ -1,1 +1,1 @@
-{"name":"reunion-from-hell","version":"1.0.0","private":true,"description":"15-player spoiler-free murder mystery party game","scripts":{"start":"node server.js","test":"node --test test.js"},"engines":{"node":">=22"}}
+{"name":"reunion-from-hell","version":"1.0.0","private":true,"description":"12-player spoiler-free murder mystery party game","scripts":{"start":"node server.js","test":"node --test test.js"},"engines":{"node":">=22"}}
