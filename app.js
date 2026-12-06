@@ -6,7 +6,27 @@ function alertText(t){msg.textContent=t||'';if(t)window.scrollTo({top:0,behavior
 async function api(path,data){const r=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),credentials:'same-origin'});let j;try{j=await r.json()}catch{throw Error('Server unavailable. Check your connection.')}if(!r.ok)throw Error(j.error||'Something went wrong');return j;}
 async function act(path,data){try{alertText('');await api(path,data);await refresh(true);}catch(e){alertText(e.message);}}
 function welcome(){state=null;screen='welcome';root.innerHTML=`<div class="split"><section class="panel"><h2>Start a new reunion</h2><p>Create your room. You will play too, and the game will never show you the solution early.</p><form id="create"><label>Your nickname<input name="name" minlength="2" maxlength="30" required autocomplete="nickname"></label><label>Private password<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><button>Create room</button></form></section><section class="panel"><h2>Join your friends</h2><form id="join"><label>Six-digit room code<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><label>Your nickname<input name="name" minlength="2" maxlength="30" required></label><label>Your private password<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><button>Join game</button></form></section></div><section class="panel"><h2>Already joined?</h2><form id="login"><label>Room code<input name="code" inputmode="numeric" required></label><label>Your nickname<input name="name" required></label><label>Your password<input name="password" type="password" required></label><button class="secondary">Sign back in</button></form></section>`;
- for(const key of ['create','join','login'])document.querySelector('#'+key).addEventListener('submit',async e=>{e.preventDefault();await act(key,Object.fromEntries(new FormData(e.currentTarget)));});}
+ for(const key of ['create','join','login']){
+  const form=document.querySelector('#'+key),button=form.querySelector('button');
+  const inline=document.createElement('p');inline.setAttribute('role','alert');inline.className='warning';inline.style.marginTop='10px';form.appendChild(inline);
+  function displayError(t){inline.textContent=t;alertText(t);}
+  function validate(){
+   const code=form.elements.namedItem('code'),name=form.elements.namedItem('name'),pass=form.elements.namedItem('password');
+   if(code&&(!/^[0-9]{6}$/.test(code.value.trim())))return 'Enter the full 6-digit room code (numbers only).';
+   if(!name.value.trim()||name.value.trim().length<2)return 'Enter a nickname with at least 2 characters.';
+   if(!pass.value||pass.value.length<8)return 'Your password must be at least 8 characters long.';
+   return '';
+  }
+  // Show validation errors inline rather than relying on small mobile browser bubbles.
+  form.noValidate=true;
+  form.addEventListener('submit',async e=>{
+   e.preventDefault();const error=validate();if(error){displayError(error);return;}
+   inline.textContent='';alertText('');button.disabled=true;const oldLabel=button.textContent;button.textContent='Connecting…';
+   try{await api(key,Object.fromEntries(new FormData(form)));await refresh(true);}
+   catch(error){displayError(error.message||'Could not connect. Please try again.');}
+   finally{button.disabled=false;button.textContent=oldLabel;}
+  });
+ } }
 function gossipHTML(){return state.gossip.length?state.gossip.map(x=>`<div class="gossip">${esc(x.text)} <span class="muted tiny">• round ${x.phase}</span></div>`).join(''):'<p>No rumors yet. Become the problem.</p>';}
 function inboxHTML(){return state.inbox.length?state.inbox.map(x=>`<div class="message"><div class="tiny muted">From ${esc(x.sender?.name||'Cast member')} as ${esc(state.players.find(p=>p.seat===x.sender?.seat)?.character||'Unknown')} • round ${x.phase}</div><p>${esc(x.body)}</p></div>`).join(''):'<p>Empty inbox. Suspiciously peaceful.</p>';}
 function castOptions(current){return Array.from({length:15},(_,i)=>`<option value="${i}" ${current===i?'selected':''}>${esc(['Jules Sterling','Morgan Voss','Drew Monroe','Casey Bloom','Riley Lux','Taylor Sparks','Alex Royale','Blake Banks','Sam Saint','Nico Knight','Harper Hart','Quinn Price','Parker Vale','Jordan Fox','Skyler Reed'][i])}</option>`).join('');}
